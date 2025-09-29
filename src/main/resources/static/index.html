@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hospital Management System</title>
+  <style>
+    /* Background & Layout */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Main Container */
+    .container {
+      background: #ffffffdd;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 400px;
+    }
+
+    /* Title */
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 30px;
+      color: #34495e;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    }
+
+    /* Menu Buttons */
+    .menu-btn {
+      display: block;
+      width: 100%;
+      margin: 15px 0;
+      padding: 15px;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      color: white;
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+
+    .menu-btn:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .patients { background: #1abc9c; }
+    .doctors { background: #3498db; }
+    .departments { background: #9b59b6; }
+    .appointments { background: #e67e22; }
+
+    /* Footer */
+    footer {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: #7f8c8d;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Hospital Management System</h1>
+    <a href="patients.html" class="menu-btn patients">Patients</a>
+    <a href="doctors.html" class="menu-btn doctors">Doctors</a>
+    <a href="departments.html" class="menu-btn departments">Departments</a>
+    <a href="appointments.html" class="menu-btn appointments">Appointments</a>
+    <footer>© 2025 Hospital Management System</footer>
+  </div>
+</body>
+</html>

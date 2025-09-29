@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Patients</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+    }
+    h1, h2 { color: #34495e; text-align: center; }
+    .container { background: #ffffffdd; padding: 30px; border-radius: 15px; max-width: 900px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    form input, form button, input, button { margin: 5px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+    button { cursor: pointer; border: none; color: white; transition: all 0.3s ease; }
+    button.save { background: #1abc9c; }
+    button.save:hover { background: #16a085; }
+    button.edit { background: #f39c12; }
+    button.edit:hover { background: #d68910; }
+    button.delete { background: #e74c3c; }
+    button.delete:hover { background: #c0392b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    table, th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    th { background: #ecf0f1; }
+    input#deleteId, input#findId { width: 200px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Patient Management</h1>
+    <button onclick="window.location.href='index.html'">⬅ Back</button>
+
+    <!-- Create / Update Form -->
+    <h2>Add / Update Patient</h2>
+    <form id="patientForm">
+      <input type="hidden" id="id">
+      <input type="text" id="pname" placeholder="Name" required>
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="text" id="phone" placeholder="Phone" required>
+      <input type="text" id="address" placeholder="Address" required>
+      <button type="submit" class="save">Save / Update</button>
+    </form>
+
+    <!-- Find by ID -->
+    <h2>Find Patient by ID</h2>
+    <input type="number" id="findId" placeholder="Enter Patient ID">
+    <button onclick="findPatient()" class="save">Find</button>
+    <div id="findResult"></div>
+
+    <!-- Delete by ID -->
+    <h2>Delete Patient by ID</h2>
+    <input type="number" id="deleteId" placeholder="Enter Patient ID">
+    <button onclick="deleteById()" class="delete">Delete</button>
+
+    <!-- All Patients Table -->
+    <h2>All Patients</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="patientTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const api = "/api/patients";
+
+    // Load all patients
+    async function loadPatients() {
+      const res = await fetch(api);
+      const patients = await res.json();
+      const table = document.getElementById("patientTable");
+      table.innerHTML = "";
+      patients.forEach(p => {
+        table.innerHTML += `<tr>
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${p.email}</td>
+          <td>${p.phone}</td>
+          <td>${p.address}</td>
+          <td>
+            <button class="edit" onclick='editPatient(${JSON.stringify(p)})'>Edit</button>
+            <button class="delete" onclick="deleteItem(${p.id})">Delete</button>
+          </td>
+        </tr>`;
+      });
+    }
+
+    // Create / Update
+    document.getElementById("patientForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const patient = {
+        name: pname.value,
+        email: email.value,
+        phone: phone.value,
+        address: address.value
+      };
+      if(id.value) {
+        await fetch(`${api}/${id.value}`, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(patient) });
+      } else {
+        await fetch(api, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(patient) });
+      }
+      e.target.reset(); id.value=""; loadPatients();
+    });
+
+    // Edit patient
+    function editPatient(p) {
+      id.value = p.id; pname.value = p.name; email.value = p.email; phone.value = p.phone; address.value = p.address;
+    }
+
+    // Delete from table row
+    async function deleteItem(pid) {
+      if(confirm("Delete this patient?")) {
+        await fetch(`${api}/${pid}`, { method: "DELETE" });
+        loadPatients();
+      }
+    }
+
+    // Delete by ID input
+    async function deleteById() {
+      const pid = document.getElementById("deleteId").value;
+      if(!pid) return alert("Enter an ID");
+      if(confirm("Delete ID " + pid + "?")) {
+        const res = await fetch(`${api}/${pid}`, { method: "DELETE" });
+        if(res.ok) { alert("Deleted!"); document.getElementById("deleteId").value=""; loadPatients(); }
+        else alert("ID not found!");
+      }
+    }
+
+    // Find by ID input
+    async function findPatient() {
+      const pid = document.getElementById("findId").value;
+      if(!pid) return;
+      const res = await fetch(`${api}/${pid}`);
+      const resultDiv = document.getElementById("findResult");
+      if(res.ok){
+        const p = await res.json();
+        resultDiv.innerHTML = `<p>Found: ${JSON.stringify(p)}</p>`;
+      } else resultDiv.innerHTML = `<p style="color:red">Not Found!</p>`;
+    }
+
+    window.onload = loadPatients;
+  </script>
+</body>
+</html>

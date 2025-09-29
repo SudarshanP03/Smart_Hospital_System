@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Doctors</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+    }
+    h1, h2 { color: #34495e; text-align: center; }
+    .container { background: #ffffffdd; padding: 30px; border-radius: 15px; max-width: 900px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    form input, form select, form button, input, button { margin: 5px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+    button { cursor: pointer; border: none; color: white; transition: all 0.3s ease; }
+    button.save { background: #3498db; }
+    button.save:hover { background: #2980b9; }
+    button.edit { background: #f39c12; }
+    button.edit:hover { background: #d68910; }
+    button.delete { background: #e74c3c; }
+    button.delete:hover { background: #c0392b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    table, th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    th { background: #ecf0f1; }
+    input#deleteId, input#findId, select#department { width: 200px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Doctor Management</h1>
+    <button onclick="window.location.href='index.html'">⬅ Back</button>
+
+    <!-- Create / Update Form -->
+    <h2>Add / Update Doctor</h2>
+    <form id="doctorForm">
+      <input type="hidden" id="id">
+      <input type="text" id="dname" placeholder="Name" required>
+      <input type="text" id="specialization" placeholder="Specialization" required>
+      <select id="department" required></select>
+      <button type="submit" class="save">Save / Update</button>
+    </form>
+
+    <!-- Find by ID -->
+    <h2>Find Doctor by ID</h2>
+    <input type="number" id="findId" placeholder="Enter Doctor ID">
+    <button onclick="findDoctor()" class="save">Find</button>
+    <div id="findResult"></div>
+
+    <!-- Delete by ID -->
+    <h2>Delete Doctor by ID</h2>
+    <input type="number" id="deleteId" placeholder="Enter Doctor ID">
+    <button onclick="deleteById()" class="delete">Delete</button>
+
+    <!-- All Doctors Table -->
+    <h2>All Doctors</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Name</th><th>Specialization</th><th>Department</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="doctorTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const api = "/api/doctors";
+    const deptApi = "/api/departments";
+
+    let departments = [];
+
+    // Load all departments into dropdown
+    async function loadDepartments() {
+      const res = await fetch(deptApi);
+      departments = await res.json();
+      const select = document.getElementById("department");
+      select.innerHTML = "<option value=''>Select Department</option>";
+      departments.forEach(d => {
+        select.innerHTML += `<option value="${d.id}">${d.name}</option>`;
+      });
+    }
+
+    // Load all doctors
+    async function loadDoctors() {
+      const res = await fetch(api);
+      const doctors = await res.json();
+      const table = document.getElementById("doctorTable");
+      table.innerHTML = "";
+      doctors.forEach(d => {
+        table.innerHTML += `<tr>
+          <td>${d.id}</td>
+          <td>${d.name}</td>
+          <td>${d.specialization}</td>
+          <td>${d.department ? d.department.name : ''}</td>
+          <td>
+            <button class="edit" onclick='editDoctor(${JSON.stringify(d)})'>Edit</button>
+            <button class="delete" onclick="deleteItem(${d.id})">Delete</button>
+          </td>
+        </tr>`;
+      });
+    }
+
+    // Create / Update
+    document.getElementById("doctorForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const doctor = {
+        name: dname.value,
+        specialization: specialization.value,
+        department: { id: parseInt(department.value) }
+      };
+      if(id.value) {
+        await fetch(`${api}/${id.value}`, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(doctor) });
+      } else {
+        await fetch(api, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(doctor) });
+      }
+      e.target.reset(); id.value=""; loadDoctors();
+    });
+
+    // Edit doctor
+    function editDoctor(d) {
+      id.value = d.id; dname.value = d.name; specialization.value = d.specialization;
+      department.value = d.department ? d.department.id : '';
+    }
+
+    // Delete from table row
+    async function deleteItem(did) {
+      if(confirm("Delete this doctor?")) {
+        await fetch(`${api}/${did}`, { method: "DELETE" });
+        loadDoctors();
+      }
+    }
+
+    // Delete by ID input
+    async function deleteById() {
+      const did = document.getElementById("deleteId").value;
+      if(!did) return alert("Enter an ID");
+      if(confirm("Delete ID " + did + "?")) {
+        const res = await fetch(`${api}/${did}`, { method: "DELETE" });
+        if(res.ok) { alert("Deleted!"); document.getElementById("deleteId").value=""; loadDoctors(); }
+        else alert("ID not found!");
+      }
+    }
+
+    // Find by ID input
+    async function findDoctor() {
+      const did = document.getElementById("findId").value;
+      if(!did) return;
+      const res = await fetch(`${api}/${did}`);
+      const resultDiv = document.getElementById("findResult");
+      if(res.ok){
+        const d = await res.json();
+        resultDiv.innerHTML = `<p>Found: ${JSON.stringify(d)}</p>`;
+      } else resultDiv.innerHTML = `<p style="color:red">Not Found!</p>`;
+    }
+
+    window.onload = async () => { await loadDepartments(); loadDoctors(); }
+  </script>
+</body>
+</html>

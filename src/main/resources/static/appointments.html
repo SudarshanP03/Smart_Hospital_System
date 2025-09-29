@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Appointments</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+    }
+    h1, h2 { color: #34495e; text-align: center; }
+    .container { background: #ffffffdd; padding: 30px; border-radius: 15px; max-width: 900px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    form input, form select, form button, input, button { margin: 5px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+    button { cursor: pointer; border: none; color: white; transition: all 0.3s ease; }
+    button.save { background: #e67e22; }
+    button.save:hover { background: #d35400; }
+    button.edit { background: #f39c12; }
+    button.edit:hover { background: #d68910; }
+    button.delete { background: #e74c3c; }
+    button.delete:hover { background: #c0392b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    table, th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    th { background: #ecf0f1; }
+    input#deleteId, input#findId, select { width: 200px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Appointment Management</h1>
+    <button onclick="window.location.href='index.html'">⬅ Back</button>
+
+    <!-- Create / Update Form -->
+    <h2>Add / Update Appointment</h2>
+    <form id="appointmentForm">
+      <input type="hidden" id="id">
+      <select id="patient" required></select>
+      <select id="doctor" required></select>
+      <input type="datetime-local" id="datetime" required>
+      <input type="text" id="status" placeholder="Status (e.g., Scheduled)" required>
+      <input type="text" id="notes" placeholder="Notes">
+      <button type="submit" class="save">Save / Update</button>
+    </form>
+
+    <!-- Find by ID -->
+    <h2>Find Appointment by ID</h2>
+    <input type="number" id="findId" placeholder="Enter Appointment ID">
+    <button onclick="findAppointment()" class="save">Find</button>
+    <div id="findResult"></div>
+
+    <!-- Delete by ID -->
+    <h2>Delete Appointment by ID</h2>
+    <input type="number" id="deleteId" placeholder="Enter Appointment ID">
+    <button onclick="deleteById()" class="delete">Delete</button>
+
+    <!-- All Appointments Table -->
+    <h2>All Appointments</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Patient</th><th>Doctor</th><th>Date & Time</th><th>Status</th><th>Notes</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="appointmentTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const api = "/api/appointments";
+    const patientApi = "/api/patients";
+    const doctorApi = "/api/doctors";
+
+    let patients = [], doctors = [];
+
+    // Load patients and doctors for dropdowns
+    async function loadDropdowns() {
+      const pRes = await fetch(patientApi);
+      patients = await pRes.json();
+      const patientSelect = document.getElementById("patient");
+      patientSelect.innerHTML = "<option value=''>Select Patient</option>";
+      patients.forEach(p => patientSelect.innerHTML += `<option value="${p.id}">${p.name}</option>`);
+
+      const dRes = await fetch(doctorApi);
+      doctors = await dRes.json();
+      const doctorSelect = document.getElementById("doctor");
+      doctorSelect.innerHTML = "<option value=''>Select Doctor</option>";
+      doctors.forEach(d => doctorSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`);
+    }
+
+    // Load all appointments
+    async function loadAppointments() {
+      const res = await fetch(api);
+      const appointments = await res.json();
+      const table = document.getElementById("appointmentTable");
+      table.innerHTML = "";
+      appointments.forEach(a => {
+        table.innerHTML += `<tr>
+          <td>${a.id}</td>
+          <td>${a.patient ? a.patient.name : ''}</td>
+          <td>${a.doctor ? a.doctor.name : ''}</td>
+          <td>${a.appointmentDateTime}</td>
+          <td>${a.status}</td>
+          <td>${a.notes}</td>
+          <td>
+            <button class="edit" onclick='editAppointment(${JSON.stringify(a)})'>Edit</button>
+            <button class="delete" onclick="deleteItem(${a.id})">Delete</button>
+          </td>
+        </tr>`;
+      });
+    }
+
+    // Create / Update
+    document.getElementById("appointmentForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const appointment = {
+        patient: { id: parseInt(patient.value) },
+        doctor: { id: parseInt(doctor.value) },
+        appointmentDateTime: datetime.value,
+        status: status.value,
+        notes: notes.value
+      };
+      if(id.value) {
+        await fetch(`${api}/${id.value}`, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(appointment) });
+      } else {
+        await fetch(api, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(appointment) });
+      }
+      e.target.reset(); id.value=""; loadAppointments();
+    });
+
+    // Edit appointment
+    function editAppointment(a) {
+      id.value = a.id;
+      patient.value = a.patient ? a.patient.id : '';
+      doctor.value = a.doctor ? a.doctor.id : '';
+      datetime.value = a.appointmentDateTime;
+      status.value = a.status;
+      notes.value = a.notes;
+    }
+
+    // Delete from table row
+    async function deleteItem(aid) {
+      if(confirm("Delete this appointment?")) {
+        await fetch(`${api}/${aid}`, { method: "DELETE" });
+        loadAppointments();
+      }
+    }
+
+    // Delete by ID input
+    async function deleteById() {
+      const aid = document.getElementById("deleteId").value;
+      if(!aid) return alert("Enter an ID");
+      if(confirm("Delete ID " + aid + "?")) {
+        const res = await fetch(`${api}/${aid}`, { method: "DELETE" });
+        if(res.ok) { alert("Deleted!"); document.getElementById("deleteId").value=""; loadAppointments(); }
+        else alert("ID not found!");
+      }
+    }
+
+    // Find by ID input
+    async function findAppointment() {
+      const aid = document.getElementById("findId").value;
+      if(!aid) return;
+      const res = await fetch(`${api}/${aid}`);
+      const resultDiv = document.getElementById("findResult");
+      if(res.ok){
+        const a = await res.json();
+        resultDiv.innerHTML = `<p>Found: ${JSON.stringify(a)}</p>`;
+      } else resultDiv.innerHTML = `<p style="color:red">Not Found!</p>`;
+    }
+
+    window.onload = async () => { await loadDropdowns(); loadAppointments(); }
+  </script>
+</body>
+</html>
